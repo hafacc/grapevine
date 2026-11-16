@@ -99,5 +99,9 @@
       Anything private:
       <a class={link} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
     </li>
+    <li>
+      What to put in a report:
+      <a class={link} href="/support/">support</a>
+    </li>
   </ul>
 </DocPage>

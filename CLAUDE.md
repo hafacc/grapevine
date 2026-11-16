@@ -8,7 +8,7 @@ Read DESIGN §1 before changing any screen.
 ## Layout
 
     web/         SvelteKit app (Svelte 5), static export. Bun. The only thing a user
-                 touches. `src/routes/` is the app at `/` and the three written pages,
+                 touches. `src/routes/` is the app at `/` and the four written pages,
                  `src/lib/components/` the UI (`ui/` the primitives), `src/lib/utils/`
                  logic and database access, `static/` the icons, `sw/` the service
                  worker, `tests/` the unit suites, `e2e/` the Playwright tests and
@@ -550,7 +550,7 @@ two people and two keyboards and does not pretend to stop a determined one.
   nothing commits. `web/src/core-wasm.d.ts` types both, so the type checker and `bun test` need
   no build; only the worker (`utils/taste-worker.ts`) imports them, and anything else that did
   would pull the wasm onto the page.
-- **The app's screens are not SvelteKit's routes.** SvelteKit routes `/` and the three written
+- **The app's screens are not SvelteKit's routes.** SvelteKit routes `/` and the four written
   pages; the five screens live in the fragment and are `web/src/lib/utils/router.ts`'s. It keeps
   its entries in `history.state` beside SvelteKit's own keys, merged and never replaced, and calls
   the browser's `pushState` and `replaceState` through `utils/history.ts`. Do not turn on
@@ -917,10 +917,10 @@ purged.
 
 ## The written pages
 
-Three prerendered routes — `/about/`, `/privacy/`, `/help/` (`web/src/routes/`) — each importing
-no store and needing no session, so the full text sits in the exported HTML.
+Four prerendered routes — `/about/`, `/privacy/`, `/help/`, `/support/` (`web/src/routes/`) —
+each importing no store and needing no session, so the full text sits in the exported HTML.
 `components/doc-page.svelte` is the shell. `e2e:pwa` greps one sentence out of each exported page,
-and its list is three on purpose: a page list that shrinks silently is how a page goes missing.
+and its list is four on purpose: a page list that shrinks silently is how a page goes missing.
 The pages have no diagrams and no formulas, and say each thing once, in as few words as they can.
 
 `/about/` is also the explainer, and **nothing on it may claim more than DESIGN §2 does**.
@@ -936,7 +936,7 @@ Google is the sign-in provider (so no password is stored, but the email address 
 in `auth.users`) and the site loads no trackers; that the list is built in the browser and the
 server never holds it; and what the device keeps. It states what is done rather than promising
 it. It must **not** say a thumb is stored without a clock: `ratings.rated_at` exists, and the
-page says ratings are stored with when. `/help/`'s needle is *Thumb it down*.
+page says ratings are stored with when. `/help/`'s needle is *Thumb it down*; `/support/`'s is *Issues are public.*
 
 ## Icons
 

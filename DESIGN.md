@@ -1929,7 +1929,7 @@ photo. Not their thumbs, unless it follows back.
   following it. Nobody signs in to one, so nobody reads its followers.
 - A locked account (§3.6) keeps its thumbs and its followers, who go on reading them. It can
   read its own rows, the catalog and the prefilled accounts' profiles, and write nothing.
-- Nothing is public to signed-out visitors except the app shell, the three written pages and,
+- Nothing is public to signed-out visitors except the app shell, the four written pages and,
   to whoever holds a link, its owner's name and photo.
 - Item names and tags are the one channel of user-written text that everyone signed in can
   see, and a name can never change — it *is* the id (§3.2), so there is no verb that could

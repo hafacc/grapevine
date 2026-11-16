@@ -110,7 +110,7 @@ test("installable, offline, and each written page's own text", async () => {
   // asked for a 200, so each one is asserted by a sentence that is actually
   // on it.
   await test.step("the written pages are in the exported HTML", async () => {
-    // THREE pages. A page list that shrinks silently is how a page goes
+    // FOUR pages. A page list that shrinks silently is how a page goes
     // missing with nothing going red, so the number is stated rather than left
     // to be noticed.
     //
@@ -121,6 +121,7 @@ test("installable, offline, and each written page's own text", async () => {
     for (const [route, sentence] of [
       ["privacy", "anyone who follows you can read your ratings"],
       ["help", "Thumb it down"],
+      ["support", "Issues are public."],
       ["about", "Swipe a row right for yes, left for no."],
     ] as const) {
       const html = await readFile(resolve(ROOT, route, "index.html"), "utf8");
