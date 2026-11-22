@@ -1,3 +1,7 @@
 # `bun test` finds the unit suites only: `e2e/*.spec.ts` are Playwright's.
 [test]
 root = "./tests"
+
+[install]
+# a version published less than a week ago is skipped; Dependabot waits the same week
+minimumReleaseAge = 604800
