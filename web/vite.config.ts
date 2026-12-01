@@ -61,8 +61,11 @@ export default defineConfig({
       // the worker keys its cache on them.
       paths: { relative: false },
       // Nothing links to the manifest but `src/app.html`, which is not a page
-      // the crawl reads, so it is named.
-      prerender: { entries: ["*", "/manifest.webmanifest"] },
+      // the crawl reads, nor to the sitemap but `static/robots.txt`, so both
+      // are named.
+      prerender: {
+        entries: ["*", "/manifest.webmanifest", "/sitemap.xml"],
+      },
       // `sw/sw.ts` is registered by `components/pwa.svelte`, in production only.
       serviceWorker: { register: false },
       // Nothing polls: a new deploy is picked up by the next load.

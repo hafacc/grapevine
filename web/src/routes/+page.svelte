@@ -6,11 +6,13 @@
   import LockedScreen from "../lib/components/locked-screen.svelte";
   import Mark from "../lib/components/mark.svelte";
   import OfferOrApp from "../lib/components/offer-or-app.svelte";
+  import PageHead from "../lib/components/page-head.svelte";
   import PeopleView from "../lib/components/people-view.svelte";
   import ReportsView from "../lib/components/reports-view.svelte";
   import Button from "../lib/components/ui/button.svelte";
   import WelcomeScreen from "../lib/components/welcome-screen.svelte";
   import { asksAboutLink } from "../lib/utils/invites";
+  import { SITE_DESCRIPTION } from "../lib/utils/site";
   import { grapevine } from "../lib/utils/store.svelte";
 
   const screen = $derived(grapevine.screen);
@@ -29,6 +31,13 @@
       : null,
   );
 
+  const NOSCRIPT_LINKS = [
+    { href: "/about/", label: "about" },
+    { href: "/help/", label: "help" },
+    { href: "/support/", label: "support" },
+    { href: "/privacy/", label: "privacy" },
+  ] as const;
+
   async function doSignOut(): Promise<void> {
     try {
       await grapevine.signOut();
@@ -38,13 +47,28 @@
   }
 </script>
 
-<svelte:head>
-  <title>grapevine</title>
-  <meta
-    name="description"
-    content="what to eat, watch, read and more, from the people you trust"
-  />
-</svelte:head>
+<PageHead
+  path="/"
+  title="grapevine — what to eat, watch, read and more, from the people you trust"
+  description={SITE_DESCRIPTION}
+/>
+
+<!-- What a reader without JavaScript gets in place of the app, which decides
+     what to show only once it knows who is signed in. -->
+<noscript>
+  <main class="mx-auto max-w-md px-6 pt-16 text-center">
+    <h1 class="font-display text-3xl font-semibold">grapevine</h1>
+    <p class="mt-4">{SITE_DESCRIPTION}</p>
+    <p class="mt-4 text-muted">
+      grapevine is invite-only, and needs JavaScript to run.
+    </p>
+    <p class="mt-4 flex flex-wrap justify-center gap-x-3 text-sm">
+      {#each NOSCRIPT_LINKS as { href, label } (href)}
+        <a {href} class="font-semibold text-accent-ink">{label}</a>
+      {/each}
+    </p>
+  </main>
+</noscript>
 
 {#snippet splash()}
   <div class="flex min-h-dvh items-center justify-center">

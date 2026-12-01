@@ -5,16 +5,15 @@
     list,
     p,
   } from "../../lib/components/doc-page.svelte";
+  import PageHead from "../../lib/components/page-head.svelte";
   import { CONTACT_EMAIL, ISSUES_URL } from "../../lib/utils/contact";
 </script>
 
-<svelte:head>
-  <title>help — grapevine</title>
-  <meta
-    name="description"
-    content="Rating, your vine, and where to reach a person."
-  />
-</svelte:head>
+<PageHead
+  path="/help/"
+  title="help — grapevine"
+  description="Rating, your vine, and where to reach a person."
+/>
 
 <DocPage title="help" route="/help/">
   <h2 class={h2}>rating</h2>

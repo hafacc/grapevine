@@ -1,15 +1,14 @@
 <script lang="ts">
   import DocPage, { h2, link, p } from "../../lib/components/doc-page.svelte";
+  import PageHead from "../../lib/components/page-head.svelte";
   import { CONTACT_EMAIL, ISSUES_URL, REPO_URL } from "../../lib/utils/contact";
 </script>
 
-<svelte:head>
-  <title>support — grapevine</title>
-  <meta
-    name="description"
-    content="Report a bug, ask a question, or reach grapevine privately."
-  />
-</svelte:head>
+<PageHead
+  path="/support/"
+  title="support — grapevine"
+  description="Report a bug, ask a question, or reach grapevine privately."
+/>
 
 <DocPage title="support" route="/support/">
   <h2 class={h2}>bugs and questions</h2>

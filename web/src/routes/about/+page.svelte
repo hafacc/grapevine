@@ -1,15 +1,14 @@
 <script lang="ts">
   import DocPage, { h2, link, p } from "../../lib/components/doc-page.svelte";
+  import PageHead from "../../lib/components/page-head.svelte";
   import { HAFA_URL, REPO_URL } from "../../lib/utils/contact";
 </script>
 
-<svelte:head>
-  <title>about grapevine</title>
-  <meta
-    name="description"
-    content="Learns your taste from your ratings and the people and critics you follow."
-  />
-</svelte:head>
+<PageHead
+  path="/about/"
+  title="about grapevine"
+  description="Learns your taste from your ratings and the people and critics you follow."
+/>
 
 <DocPage title="about grapevine" route="/about/">
   <p class={p}>
