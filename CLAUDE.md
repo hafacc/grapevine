@@ -1089,8 +1089,8 @@ costs. Nothing is deployed to Supabase but migrations and config: there are no f
 
 `ci.yml` has four jobs: `rust` (fmt, clippy, both test runs, both wasm targets, the smoke test),
 `check` (web lint, test, the wasm, export), `database` (the migration rule below, `db lint`,
-`supabase test db`) and `shared` (lint, test). `automerge.yml` merges Dependabot pull requests once
-`ci.yml` passes; it deploys nothing.
+`supabase test db`) and `shared` (lint, test). Dependabot pull requests are merged by hand once
+`ci.yml` passes; nothing is deployed from them.
 
 ### Migrations
 
