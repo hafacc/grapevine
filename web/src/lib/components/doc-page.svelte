@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  // The three written pages — about, privacy, help — share one
+  // The four written pages — about, privacy, help, support — share one
   // chrome and a dozen element classes. They are the only long-text surfaces in
   // grapevine, and deliberately the only ones that set prose on the bare canvas:
   // a card here means controls and lists everywhere else, so a wall of one behind
