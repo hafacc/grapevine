@@ -51,6 +51,7 @@
     list,
     p,
   } from "../../lib/components/doc-page.svelte";
+  import PageHead from "../../lib/components/page-head.svelte";
   import {
     CONTACT_EMAIL,
     HAFA_URL,
@@ -59,13 +60,11 @@
   } from "../../lib/utils/contact";
 </script>
 
-<svelte:head>
-  <title>privacy policy — grapevine</title>
-  <meta
-    name="description"
-    content="What grapevine stores, who can see it, and what your list can give away."
-  />
-</svelte:head>
+<PageHead
+  path="/privacy/"
+  title="privacy policy — grapevine"
+  description="What grapevine stores, who can see it, and what your list can give away."
+/>
 
 {#snippet email()}
   <a class={link} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
