@@ -60,25 +60,53 @@ function applyLocal(
   value: RatingValue | null,
 ): void {
   const current = ratingsCell.get();
-  const forItem: Record<string, RatingValue> = Object.hasOwn(
-    current.ratings,
-    itemId,
-  )
-    ? { ...current.ratings[itemId] }
-    : {};
+  // No prototype, here and in `readRatings`: a thing may be named `__proto__`, and
+  // one named `constructor` must not find `Object`'s.
+  const forItem: Record<string, RatingValue> = Object.assign(
+    Object.create(null),
+    Object.hasOwn(current.ratings, itemId) ? current.ratings[itemId] : {},
+  );
   if (value === null) delete forItem[tag];
   else forItem[tag] = value;
-  const next: Record<string, Readonly<Record<string, RatingValue>>> = {
-    ...current.ratings,
-  };
+  const next: Record<
+    string,
+    Readonly<Record<string, RatingValue>>
+  > = Object.assign(Object.create(null), current.ratings);
   if (Object.keys(forItem).length === 0) delete next[itemId];
   else next[itemId] = forItem;
   ratingsCell.set({ ...current, ratings: next });
 }
 
+type Edits = Map<string, RatingValue | null>;
+
+// By `thumbKey`: the newest thumb of each key whose write has no answer yet.
+const unanswered = new Map<string, { readonly value: RatingValue | null }>();
+// One per read in flight: what landed since it started, which it may not hold.
+const landedDuring = new Set<Edits>();
+// Bumped when the thumbs are forgotten, so a read or a write that started for
+// the account before does not answer for the next.
+let epoch = 0;
+
 type ItemRatingRow = { item_id: string; tag: string; value: number };
 
-async function reload(uid: string): Promise<void> {
+async function reload(uid: string): Promise<Ratings> {
+  const started = epoch;
+  const landed: Edits = new Map();
+  landedDuring.add(landed);
+  try {
+    const ratings = await readRatings(uid);
+    if (epoch !== started) return ratings;
+    const newer: Edits = new Map(landed);
+    for (const [key, { value }] of unanswered) newer.set(key, value);
+    ratingsCell.set({ uid, ratings, ready: true, failed: false });
+    for (const [key, value] of newer) applyLocal(...thumbOf(key), value);
+    return ratingsCell.get().ratings;
+  } finally {
+    landedDuring.delete(landed);
+  }
+}
+
+async function readRatings(uid: string): Promise<Ratings> {
   // In key order, which is the primary key's, so the pages neither overlap nor
   // skip a row.
   const rows = await readAllPages<ItemRatingRow>(async (from, to) => {
@@ -92,8 +120,6 @@ async function reload(uid: string): Promise<void> {
     if (error) throw error;
     return (data ?? []) as ItemRatingRow[];
   });
-  // No prototype: a thing may be named `__proto__`, and one named
-  // `constructor` must not find `Object`'s.
   const ratings: Record<string, Record<string, RatingValue>> = Object.create(
     null,
   );
@@ -106,7 +132,7 @@ async function reload(uid: string): Promise<void> {
     forItem[tag] = value;
     ratings[itemId] = forItem;
   }
-  ratingsCell.set({ uid, ratings, ready: true, failed: false });
+  return ratings;
 }
 
 /**
@@ -115,8 +141,7 @@ async function reload(uid: string): Promise<void> {
  * the server at once.
  */
 export async function reloadMyRatings(): Promise<Ratings> {
-  await reload(await ownUid());
-  return ratingsCell.get().ratings;
+  return reload(await ownUid());
 }
 
 // The two halves of a thumb's key, joined the way the core joins them: no id
@@ -125,10 +150,42 @@ function thumbKey(itemId: string, tag: string): string {
   return `${itemId}\0${tag}`;
 }
 
-const submit = createSerializer<RatingValue | null>((key, value) => {
+function thumbOf(key: string): [itemId: string, tag: string] {
   const [itemId = "", tag = ""] = key.split("\0");
-  applyLocal(itemId, tag, value);
+  return [itemId, tag];
+}
+
+const serialize = createSerializer<RatingValue | null>((key, value) => {
+  applyLocal(...thumbOf(key), value);
 });
+
+/** Shows a thumb and sends it, and keeps it over any read it overtakes. */
+async function submit(
+  itemId: string,
+  tag: string,
+  value: RatingValue | null,
+  send: () => Promise<void>,
+): Promise<void> {
+  const key = thumbKey(itemId, tag);
+  const started = epoch;
+  const mine = { value };
+  const sent = serialize(
+    key,
+    value,
+    ratingOf(ratingsCell.get().ratings, itemId, tag),
+    async () => {
+      await send();
+      if (epoch === started)
+        for (const landed of landedDuring) landed.set(key, value);
+    },
+  );
+  unanswered.set(key, mine);
+  try {
+    await sent;
+  } finally {
+    if (unanswered.get(key) === mine) unanswered.delete(key);
+  }
+}
 
 /**
  * One thumb on a thing (`tag` empty) or on one of its attributes, leaving every
@@ -153,49 +210,39 @@ export async function setRating(
   tag: string,
   value: RatingValue,
 ): Promise<void> {
-  await submit(
-    thumbKey(itemId, tag),
-    value,
-    ratingOf(ratingsCell.get().ratings, itemId, tag),
-    async () => {
-      const uid = await ownUid();
-      const inserted = await supabase()
-        .from("ratings")
-        .insert({ user_id: uid, item_id: itemId, tag, value });
-      const error =
-        inserted.error && errorCode(inserted.error) === "23505"
-          ? (
-              await supabase()
-                .from("ratings")
-                .update({ value })
-                .eq("user_id", uid)
-                .eq("item_id", itemId)
-                .eq("tag", tag)
-            ).error
-          : inserted.error;
-      if (error) throw error;
-    },
-  );
+  await submit(itemId, tag, value, async () => {
+    const uid = await ownUid();
+    const inserted = await supabase()
+      .from("ratings")
+      .insert({ user_id: uid, item_id: itemId, tag, value });
+    const error =
+      inserted.error && errorCode(inserted.error) === "23505"
+        ? (
+            await supabase()
+              .from("ratings")
+              .update({ value })
+              .eq("user_id", uid)
+              .eq("item_id", itemId)
+              .eq("tag", tag)
+          ).error
+        : inserted.error;
+    if (error) throw error;
+  });
 }
 
 // Removed rather than stored as a zero: the core reads "no opinion" as absent,
 // and a third value would be one more thing every reader has to know about.
 export async function clearRating(itemId: string, tag: string): Promise<void> {
-  await submit(
-    thumbKey(itemId, tag),
-    null,
-    ratingOf(ratingsCell.get().ratings, itemId, tag),
-    async () => {
-      const uid = await ownUid();
-      const { error } = await supabase()
-        .from("ratings")
-        .delete()
-        .eq("user_id", uid)
-        .eq("item_id", itemId)
-        .eq("tag", tag);
-      if (error) throw error;
-    },
-  );
+  await submit(itemId, tag, null, async () => {
+    const uid = await ownUid();
+    const { error } = await supabase()
+      .from("ratings")
+      .delete()
+      .eq("user_id", uid)
+      .eq("item_id", itemId)
+      .eq("tag", tag);
+    if (error) throw error;
+  });
 }
 
 /**
@@ -239,6 +286,8 @@ export function forgetRatingsUnless(uid: string | null): void {
 
 /** Nobody is signed in: the thumbs on screen were somebody's. */
 export function forgetRatings(): void {
+  epoch += 1;
+  unanswered.clear();
   ratingsCell.set(NO_RATINGS_STATE);
   loadedFor = null;
 }

@@ -49,6 +49,7 @@ import {
 } from "./reattach";
 import { forgetCachedFeeds, forgetFeedUnless, refreshMyRecs } from "./recs";
 import { explainWriteFailure, lockedAfterUnfollow } from "./refusal";
+import { readAfterEdits } from "./reread";
 import {
   historyDepth,
   LIST_SCREEN,
@@ -236,20 +237,25 @@ function recomputeList(): void {
   void refreshMyRecs().catch((error) => console.error("recs", error));
 }
 
-// Bumped by every change to the follows made here, so a read that started
-// before one cannot put back what it was.
-let followsVersion = 0;
+// Each bumped by every change made here to what it names, so a read that
+// started before one is made again rather than putting back what it was
+// (`readAfterEdits`).
+let followsEdits = 0;
+let linkEdits = 0;
+let profileEdits = 0;
+// Bumped by every read of the follows: only the newest one's answer is kept.
+let followsReads = 0;
 
 async function refreshFollows(): Promise<void> {
   const mine = uid;
   if (!mine) return;
-  followsVersion += 1;
-  const asked = followsVersion;
-  const [nextFollowing, nextFollowers] = await Promise.all([
-    fetchFollowing(mine),
-    fetchFollowers(mine),
-  ]);
-  if (uid !== mine || followsVersion !== asked) return;
+  followsReads += 1;
+  const asked = followsReads;
+  const [nextFollowing, nextFollowers] = await readAfterEdits(
+    () => Promise.all([fetchFollowing(mine), fetchFollowers(mine)]),
+    () => followsEdits,
+  );
+  if (uid !== mine || followsReads !== asked) return;
   const changed =
     nextFollowing.length !== following.length ||
     nextFollowing.some(
@@ -305,6 +311,7 @@ async function updateDisplayName(displayName: string): Promise<void> {
     displayName,
     photoURL: profile?.photoURL ?? null,
   });
+  profileEdits += 1;
   if (profile) profile = { ...profile, displayName };
 }
 
@@ -327,6 +334,7 @@ async function redeemInvite(token: string): Promise<string | null> {
       prefilledOffer = true;
     }
     // The follow `redeem_invite` just wrote is what unlocks.
+    profileEdits += 1;
     if (profile) profile = { ...profile, locked: false };
     // The link is answered and its question gone from the screen: a failed
     // re-read has nobody to tell, and the next load reads again.
@@ -354,6 +362,7 @@ function dismissInvite(): void {
 // Turns the viewer's link on, or replaces it; the old one stops working.
 async function setInviteLink(): Promise<string> {
   const token = await pgSetInviteLink();
+  linkEdits += 1;
   myLink = token;
   return token;
 }
@@ -362,12 +371,17 @@ async function turnOffLink(): Promise<void> {
   const token = myLink;
   if (!token) return;
   await pgTurnOffLink(token);
+  linkEdits += 1;
   myLink = null;
 }
 
 // A locked account's link is revoked with the lock.
 function showLocked(locked: boolean): void {
-  if (locked) myLink = null;
+  if (locked) {
+    linkEdits += 1;
+    myLink = null;
+  }
+  profileEdits += 1;
   if (profile) profile = { ...profile, locked };
 }
 
@@ -392,12 +406,14 @@ async function explainFailure(
 // viewer. Anybody else is followed by accepting their link.
 async function follow(account: Account): Promise<void> {
   await pgFollow(account);
-  followsVersion += 1;
+  followsEdits += 1;
   if (!following.some((known) => known.uid === account.uid))
     following = [...following, account];
   // Following back a person is what unlocks an account they followed first.
-  if (!account.prefilled && profile?.locked)
+  if (!account.prefilled && profile?.locked) {
+    profileEdits += 1;
     profile = { ...profile, locked: false };
+  }
   recomputeList();
 }
 
@@ -405,7 +421,7 @@ async function unfollow(account: Account): Promise<void> {
   const mine = uid;
   if (!mine) throw new Error("not signed in");
   await pgUnfollow(mine, account.uid);
-  followsVersion += 1;
+  followsEdits += 1;
   following = following.filter((entry) => entry.uid !== account.uid);
   recomputeList();
   // Following no other person locks the account.
@@ -422,9 +438,10 @@ async function removeFollower(account: Account): Promise<void> {
   const mine = uid;
   if (!mine) throw new Error("not signed in");
   await pgRemoveFollower(mine, account.uid);
-  followsVersion += 1;
+  followsEdits += 1;
   followers = followers.filter((entry) => entry.uid !== account.uid);
   // The server replaced the link, so the one that person was handed is dead.
+  linkEdits += 1;
   if (myLink) {
     try {
       myLink = await fetchMyLink();
@@ -737,7 +754,12 @@ export function startGrapevine(): void {
        */
       const loadProfile = async (): Promise<void> => {
         try {
-          const next = await retryTransient(() => fetchOwnProfile(mine));
+          const next = await retryTransient(() =>
+            readAfterEdits(
+              () => fetchOwnProfile(mine),
+              () => profileEdits,
+            ),
+          );
           if (!live) return;
           profile = next;
           profileReady = true;
@@ -758,7 +780,7 @@ export function startGrapevine(): void {
 
       const loadSocial = async (): Promise<void> => {
         const [link, everyPrefilled] = await Promise.all([
-          fetchMyLink(),
+          readAfterEdits(fetchMyLink, () => linkEdits),
           fetchPrefilled(),
           refreshFollows(),
         ]);
