@@ -23,6 +23,7 @@ export default defineConfig({
       testMatch: [
         "signin.spec.ts",
         "feed.spec.ts",
+        "gestures.spec.ts",
         "search-id.spec.ts",
         "taste-map.spec.ts",
       ],

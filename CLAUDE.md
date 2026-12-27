@@ -108,7 +108,7 @@ cd web && bun e2e:pwa        # installability, offline, and each written page's 
 # brings no backend up: it seeds into the running stack and says so if it is not there. It
 # starts its own `dev:local` on :3002 (GRAPEVINE_E2E_PORT), or drives GRAPEVINE_ORIGIN when that
 # is set, e.g. to a `dev:local` already up on :3001.
-cd web && bun e2e:stack      # the four below
+cd web && bun e2e:stack      # the five below
 cd web && bun e2e:signin     # a minted session renders the app, none renders the welcome
                                  # screen, a tap on your name renames you, a link made by one
                                  # account names its owner signed out and is answered by
@@ -126,6 +126,9 @@ cd web && bun e2e:search-id  # every `items` row has `search_id === searchFold(i
 cd web && bun e2e:map        # the map on the people screen: the row opens the sheet, it
                                  # draws a dot per thing from the computed plot, a chip
                                  # recolors the dots without moving them, a tap names one
+cd web && bun e2e:gestures   # a swipe the browser cancels (pointercancel) changes
+                                 # nothing, and Enter on a question's cancel button
+                                 # cancels it
 cd web && bun seed:local     # a simulated world into the running local stack
 cd web && bun open:local     # (chrome) a window on :3001 signed in as a seeded person,
                                  # for looking at the app by hand; `bun open:local u3` for
@@ -1196,13 +1199,13 @@ bash supabase/tests/races.sh                             # after a change to the
 (cd web && bun e2e:stack)                        # (chrome)
 ```
 
-**What CI does not run.** None of the Playwright tests in `web/e2e/` is in CI, nor is
-`races.sh`. `e2e:pwa` needs no stack. `seed:local`, `e2e:search-id`, `e2e:signin`, `e2e:map`
-and `e2e:feed` need one, and run and pass on this machine against `serve-local.sh`, with no
-Docker. That stack has no GoTrue, no Realtime and stand-ins for `auth` and Vault, so a pass
-on it says less than a pass on `supabase start`, which nobody here can run. Nothing anywhere
-checks the list's numbers in a browser: those are `cargo test`'s, natively, and
-`rust/examples/smoke.mjs`'s through the wasm boundary under Node.
+**What CI does not run.** None of the Playwright tests in `web/e2e/` is in CI, nor is `races.sh`.
+`e2e:pwa` needs no stack. `seed:local`, `e2e:search-id`, `e2e:signin`, `e2e:map`, `e2e:feed` and
+`e2e:gestures` need one, and run and pass on this machine against `serve-local.sh`, with no Docker.
+That stack has no GoTrue, no Realtime and stand-ins for `auth` and Vault, so a pass on it says less
+than a pass on `supabase start`, which nobody here can run. Nothing anywhere checks the list's
+numbers in a browser: those are `cargo test`'s, natively, and `rust/examples/smoke.mjs`'s through
+the wasm boundary under Node.
 
 By hand, against the deployed site:
 

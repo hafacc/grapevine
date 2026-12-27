@@ -119,14 +119,16 @@
     offset = latest;
   }
 
-  function onPointerEnd(): void {
+  function onPointerEnd(event: PointerEvent): void {
     const engaged = start?.engaged ?? false;
     start = null;
     swiped = engaged;
     dragging = false;
     const released = latest;
     latest = 0;
-    if (engaged && Math.abs(released) >= travel / 2) {
+    // A cancel is the browser taking the gesture back, not a finger lifting.
+    const lifted = event.type === "pointerup";
+    if (lifted && engaged && Math.abs(released) >= travel / 2) {
       const direction: SwipeDirection = released > 0 ? "right" : "left";
       onRate(swipeOutcome(value, direction).next);
     }

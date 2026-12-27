@@ -14,11 +14,13 @@
       : (active?.options.okLabel ?? "ok"),
   );
 
-  // Enter confirms; Escape/backdrop dismissal is handled by the Sheet.
+  // Enter confirms, except on a button, which it presses: that may be cancel.
+  // Escape/backdrop dismissal is handled by the Sheet.
   $effect(() => {
     if (!active) return;
     function onKey(event: KeyboardEvent): void {
-      if (event.key === "Enter") closeDialog(true);
+      if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement))
+        closeDialog(true);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
