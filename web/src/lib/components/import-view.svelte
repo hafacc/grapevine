@@ -549,8 +549,8 @@
         and never uploaded.
       </p>
       {#each SOURCES as entry (entry.source)}
-        {@const standing = standings.get(entry.source)}
-        {@const closed = !canImport(standing)}
+        {const standing = $derived(standings.get(entry.source))}
+        {const closed = $derived(!canImport(standing))}
         <!-- A row that opens something: a name and a line under it, as a
              reported name is drawn. -->
         <button
@@ -582,7 +582,7 @@
     {/if}
 
     {#if phase.at === "profiles"}
-      {@const asked = phase}
+      {const asked = $derived(phase)}
       <p
         class="flex min-h-[52px] items-center border-b border-border px-4 py-3 text-[15px] text-muted"
       >
@@ -590,7 +590,7 @@
         that aren't yours.
       </p>
       {#each asked.file.profiles as profile (profile)}
-        {@const on = asked.chosen.has(profile)}
+        {const on = $derived(asked.chosen.has(profile))}
         <RateRow
           subject={profile}
           value={null}
@@ -728,7 +728,7 @@
     }}
   />
   {#if how !== null}
-    {@const source = how}
+    {const source = $derived(how)}
     <Sheet
       open
       onClose={() => {
@@ -762,7 +762,7 @@
     </Sheet>
   {/if}
   {#if notice !== null}
-    {@const said = notice}
+    {const said = $derived(notice)}
     <Sheet
       open
       onClose={() => {

@@ -44,7 +44,7 @@ jobs:
       # else in this job put together.
       - uses: taiki-e/install-action@v2
         with:
-          tool: wasm-pack@0.15.0
+          tool: wasm-pack@0.15.2
 
       # Two targets: `web` is what the browser loads, and is built again by the
       # job that exports the site. The `nodejs` one is built because
@@ -67,7 +67,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.5.0
 
       - run: bun install --frozen-lockfile
 
@@ -87,7 +87,7 @@ jobs:
 
       - uses: taiki-e/install-action@v2
         with:
-          tool: wasm-pack@0.15.0
+          tool: wasm-pack@0.15.2
 
       - run: bash ../scripts/build-wasm.sh web
 
@@ -176,7 +176,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.5.0
 
       - run: bun install --frozen-lockfile
 

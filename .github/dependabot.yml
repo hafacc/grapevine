@@ -11,6 +11,12 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    # `bun --bun svelte-kit sync` cannot run TypeScript 7: its API takes the compiler's
+    # pipes from Node internals bun does not have
+    ignore:
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: bun
     directory: /shared

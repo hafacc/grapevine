@@ -339,7 +339,7 @@
       {/if}
 
       {#each shown as attribute (attribute.tag)}
-        {@const said = answered(attribute.own)}
+        {const said = $derived(answered(attribute.own))}
         <RateRow
           subject={attribute.tag}
           value={attribute.own}

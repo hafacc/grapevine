@@ -5,6 +5,7 @@ edition = "2024"
 license = "MIT"
 authors = ["Erik Brinkman <erik.brinkman@gmail.com>"]
 description = "One person's predicted taste from their own thumbs and the accounts they follow: the algorithm of grapevine's DESIGN.md section 2, with a synthetic-world simulator."
+repository = "https://github.com/hafacc/grapevine"
 publish = false
 
 [lib]

@@ -154,10 +154,10 @@ cd rust && cargo run --release --features serde --example dump-world -- --out /t
 dependencies: `serde` sits behind a feature (`dump-world` needs `--features serde`) and the wasm
 bindings behind another. `web`'s `lint` needs nothing built first, so a fresh checkout can run the
 gate straight away: `svelte-kit sync` writes the generated `tsconfig` the others extend. `web` is on
-TypeScript 6, because `svelte-check` does not run on 7 alone; `shared/` stays on 7, and is checked by
-both. Biome lints and formats `.svelte` files, script and markup, and sorts their imports. Its
-formatter strips the leading whitespace inside a `<pre>` or a `<textarea>` (no file has either), and
-refuses a file whose `{@const}` carries a type annotation.
+TypeScript 6, because `svelte-kit sync` does not run on 7 under bun; `shared/` stays on 7, and is
+checked by both. Biome lints and formats `.svelte` files, script and markup, and sorts their
+imports. Its formatter strips the leading whitespace inside a `<pre>` or a `<textarea>` (no file
+has either).
 
 **`web`'s `dev`, `lint`, `fmt`, `test` and `export` need no Node.** Each tool's bin file asks for
 `node` in its shebang, so the scripts call them as `bun --bun <tool>`, and `vite.config.ts` runs the

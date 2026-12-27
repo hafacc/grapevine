@@ -40,7 +40,7 @@
   iconOn: IconData,
   iconOff: IconData,
 )}
-  {@const on = settings[which]}
+  {const on = $derived(settings[which])}
   <div>
     <RateRow
       {subject}
