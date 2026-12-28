@@ -147,7 +147,7 @@ jobs:
       # the last version of it that should float.
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.117.0
+          version: 3.7.0
 
       # Both commands run against the local stack, so it has to be up: `db lint`
       # is plpgsql_check inside the database and `test db` applies the migrations

@@ -82,7 +82,7 @@ enable_anonymous_sign_ins = false
 [auth.email]
 # No magic link, no OTP, no password, and therefore no SMTP section anywhere in
 # this file: with no email door the platform sends no mail at all.
-enable_signup = false
+enabled = false
 # Both on although no email door exists, because a Google session can still
 # call `auth.updateUser({ email })`. With confirmations off that rewrites
 # `auth.users.email` to an address the caller does not own, and when the real
@@ -95,8 +95,13 @@ enable_confirmations = true
 secure_password_change = false
 
 [auth.sms]
-enable_signup = false
-enable_confirmations = false
+enabled = false
+# On although no phone door exists, for the same reason as the email pair above:
+# a Google session can still call `auth.updateUser({ phone })`, and with
+# confirmations off GoTrue marks any number confirmed with no code sent. On, the
+# call needs an SMS sender, and there is none. CLI 2 pushed this setting
+# inverted, so never push this file with it.
+enable_confirmations = true
 
 # Declared so that `config push` turns it off: a section this file leaves out is
 # a setting it leaves alone, and there is no phone door and no SMS sender.

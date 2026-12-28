@@ -42,9 +42,12 @@ of ours runs on a server.
 
 Run each from the directory named. **Everything marked (docker) needs Docker, which is not
 installed on Erik's machine and is not going to be.** The Supabase CLI is installed (CI pins
-2.117.0), and what it does against the linked project works here: `db query --linked`,
-`config diff`, `migration list --linked`. Anything against `supabase start`'s stack, and
-`db dump`, wants Docker.
+3.7.0), and what it does against the linked project works here: `db query --remote`,
+`config diff`, `migration list --remote`. Anything against `supabase start`'s stack, and
+`db dump`, wants Docker. **Use version 3 against the project, never 2**: 2 pushes
+`[auth.sms] enable_confirmations` inverted. In 3 a database command means the local stack unless
+it ends in `--remote`, and one that changes the project asks first (`--yes` where nobody can
+answer).
 
 ```sh
 supabase start                   # (docker) Postgres, GoTrue, PostgREST, Realtime and Studio.
@@ -817,7 +820,7 @@ Irreversible: the thumbs go. **Dismissing** deletes the name's reports and keeps
 may report it again. Both still work from this checkout with no admin account:
 
 ```sh
-supabase db query --linked "select private.remove_name('the exact id')"
+supabase db query "select private.remove_name('the exact id')" --remote
 ```
 
 The id must be exact (`normalizeId` of what is shown). Unblocking is `delete from
@@ -828,7 +831,7 @@ A wrong link on a name worth keeping is taken off without touching the name or i
 can never be added again (`private.removed_refs`); nothing in the app does it:
 
 ```sh
-supabase db query --linked "select private.remove_reference('the exact id')"
+supabase db query "select private.remove_reference('the exact id')" --remote
 ```
 
 ## Admins
@@ -840,7 +843,7 @@ never locked, whoever they follow. Granting is one line, run by the owner agains
 with the account's Google address:
 
 ```sh
-supabase db query --linked "insert into private.admins (user_id) select id from auth.users where email = 'someone@example.com'"
+supabase db query "insert into private.admins (user_id) select id from auth.users where email = 'someone@example.com'" --remote
 ```
 
 Revoking is `delete from private.admins where user_id = …`; an admin left following no person is
@@ -877,7 +880,7 @@ are rows of their own: `The Anxious Generation,book,yes`.
 ```sh
 bun scripts/load-prefilled.ts            # prints the SQL for every account, runs nothing
 bun scripts/load-prefilled.ts obama      # one, by handle
-supabase db query --linked -f <(bun scripts/load-prefilled.ts obama)   # the owner loads it; a file,
+supabase db query -f <(bun scripts/load-prefilled.ts obama) --remote   # the owner loads it; a file,
                                                                     # since a large account is too long for an argument
 ```
 
@@ -974,12 +977,12 @@ run against a local stack.
      can leave testing. Its authorized domain is `hafa.cc`, which covers the subdomain.
    - The client id and secret reach the project as `SUPABASE_AUTH_GOOGLE_CLIENT_ID` and
      `SUPABASE_AUTH_GOOGLE_SECRET`, which `config.toml` reads. Never committed.
-3. **`supabase link --project-ref <ref>`**, `supabase db push`, then **`supabase config push
-   --project-ref <ref>`**. `db push` applies migrations only; the auth half of `config.toml` —
+3. **`supabase link --project-ref <ref>`**, `supabase db push --remote`, then **`supabase config
+   push`**. `db push` applies migrations only; the auth half of `config.toml` —
    Google only, anonymous off, email signup off, email changes confirmed at both addresses,
    `site_url`, the redirect allow-list — reaches the project only through `config push`, which
    needs both Google variables in the environment (run with them unset, it pushes an empty
-   client). Run `supabase config diff` first: a non-interactive push does not ask. Then **prove
+   client). Run `supabase config diff` first: a push with `--yes` does not ask. Then **prove
    it** — `signInAnonymously()` and `signInWithOtp()` must both fail against the deployed project.
 4. **`site_url` is `https://grapevine.hafa.cc/`, with the trailing slash**, exactly what the client
    sends (`origin + "/"`). A `redirectTo` matching neither it nor an `additional_redirect_urls` glob
@@ -1017,17 +1020,17 @@ Kept for a second project, or for starting over.
 
 
 The project's recorded migration history holds versions `0001`–`0004` under other names, so a
-plain `supabase db push` would treat this repository's first four files as already applied and change
-nothing. The schema is put in place by resetting the project instead. **This destroys every row
-in the project: every account's profile, thumbs and follows.**
+plain `supabase db push --remote` would treat this repository's first four files as already
+applied and change nothing. The schema is put in place by resetting the project instead. **This
+destroys every row in the project: every account's profile, thumbs and follows.**
 
 ```sh
-supabase migration list --linked       # read first: what the project has recorded
-supabase db reset --linked             # DESTRUCTIVE. Reapplies supabase/migrations/ from zero
+supabase migration list --remote       # read first: what the project has recorded
+supabase db reset --remote             # DESTRUCTIVE. Reapplies supabase/migrations/ from zero
                                        # and rewrites the recorded history, then runs seed.sql,
                                        # which is empty.
 supabase functions delete refresh-recs # nothing calls it, and no deploy touches functions
-supabase migration list --linked       # 0001-0006, local and remote, and nothing else
+supabase migration list --remote       # 0001-0006, local and remote, and nothing else
 ```
 
 Then a normal deploy ("Release runbook"), which pushes `config.toml` and publishes the site.
@@ -1038,10 +1041,10 @@ Then, as for any new project:
 - Turn the link on from the people screen and send it to the first person.
 - Load the prefilled accounts ("Prefilled accounts").
 
-Not checked by this file: whether `db reset --linked` also empties `auth.users`. A profile is
+Not checked by this file: whether `db reset --remote` also empties `auth.users`. A profile is
 made by a trigger on the *insert* of an auth user, so an auth user that survives the reset has
-no profile and the app cannot show them one. Before signing in, run `supabase db query --linked
-"select count(*) from auth.users"`; if it is not zero, delete those rows (`delete from
+no profile and the app cannot show them one. Before signing in, run `supabase db query
+"select count(*) from auth.users" --remote`; if it is not zero, delete those rows (`delete from
 auth.users`), and each person's next sign-in makes the account again, with its profile.
 
 From then on the migrations are recorded, and "Migrations" below applies to them.
@@ -1064,7 +1067,7 @@ free tier has no point-in-time recovery and `db push` has no undo. The procedure
 - **Restore-tested**, monthly and after any migration: build a cluster the way `run-local.sh` does,
   load the `public` and `private` data with `set session_replication_role = replica` (the stand-in
   `auth.users` has too few columns for the real rows), and compare row counts per table against
-  `supabase db query --linked`.
+  `supabase db query --remote`.
 
 ## Deployment
 
@@ -1107,14 +1110,14 @@ costs. Nothing is deployed to Supabase but migrations and config: there are no f
 `0001`–`0006` are recorded on the project. So:
 
 **Migrations are append-only once recorded.** A migration whose version appears in `supabase
-migration list --linked` is frozen: never edit, rename, reorder or delete it. `db push` skips
+migration list --remote` is frozen: never edit, rename, reorder or delete it. `db push` skips
 recorded versions, so an edit reaches every fresh stack (CI, `run-local.sh`) and never the project,
 and the two diverge silently. Every change, including a fix to one that just shipped, is a new
 file with the next number. SQL is not applied to the project by hand; if an emergency forces it,
 the same SQL lands as the next migration in the same change and is recorded with `supabase
-migration repair --status applied <version>`. A migration runs against real data with no undo, so
-one that drops or rewrites a column is reviewed as the irreversible thing it is, and `supabase db
-reset` belongs nowhere near the project after the fresh start.
+migration repair <version> --status applied --remote`. A migration runs against real data with no
+undo, so one that drops or rewrites a column is reviewed as the irreversible thing it is, and
+`supabase db reset` belongs nowhere near the project after the fresh start.
 
 `ci.yml`'s `database` job fails a push or pull request that modifies, deletes or renames an
 existing file under `supabase/migrations/`. It compares against the base commit, and skips a base

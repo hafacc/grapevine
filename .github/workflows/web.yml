@@ -72,30 +72,34 @@ jobs:
       # deploy.
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.117.0
+          version: 3.7.0
 
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       # Read-only, and printed before the two steps below write anything: which
       # migrations are about to be applied and which settings are about to
       # change. A run that went wrong is read back from these lines.
-      - run: supabase db push --dry-run
+      #
+      # `--remote` is what reaches the project: without it `db push` means the
+      # local stack.
+      - run: supabase db push --dry-run --remote
 
-      - run: supabase config diff --project-ref "$SUPABASE_PROJECT_REF"
+      - run: supabase config diff --remote="$SUPABASE_PROJECT_REF"
 
       # Forward-only, against real data, with no snapshot behind it on the free
       # tier: `db push` applies the migrations that have not been applied and
       # there is no command that undoes one. A migration that drops or rewrites a
-      # column is reviewed as the irreversible thing it is.
-      - run: supabase db push
+      # column is reviewed as the irreversible thing it is. `--yes` because the
+      # CLI asks before it changes a hosted project, and refuses on a runner,
+      # where nobody can answer.
+      - run: supabase db push --yes --remote
 
       # `db push` applies migrations and nothing else: Google as the only
       # provider, anonymous sign-ins off, email signup off, email changes
       # confirmed at both ends, `site_url` and the redirect allow-list reach the
       # project only through this. Without it they are a file that describes a
-      # project nobody configured. `--yes` because each changed service asks
-      # for confirmation, and an unanswered prompt on a runner is a refusal.
-      - run: supabase config push --project-ref "$SUPABASE_PROJECT_REF" --yes
+      # project nobody configured. `--yes` for the same reason as above.
+      - run: supabase config push --yes --remote="$SUPABASE_PROJECT_REF"
 
   build:
     needs: supabase
