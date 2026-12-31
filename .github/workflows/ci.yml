@@ -157,7 +157,9 @@ jobs:
       - run: supabase start -x edge-runtime,studio,imgproxy,logflare,vector
 
       # `--fail-on error`: without it the lint prints what it finds and exits 0.
-      - run: supabase db lint --fail-on error
+      # Only our schemas: `extensions` holds Supabase's own functions, and one of
+      # them calls a function its image no longer has.
+      - run: supabase db lint --schema public,private --fail-on error
 
       - run: supabase test db
 
