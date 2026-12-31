@@ -1139,20 +1139,14 @@ The `grapevine-` cache prefix and `grapevine-theme` key are kept for the day som
 served from this origin.
 
 `support@grapevine.hafa.cc` is on Cloudflare Email Routing, which puts MX and SPF records at
-`grapevine` itself, and a `CNAME` cannot share its name with any other record (RFC 1034 §3.6.2), so
-the name uses the apex form: `A` and `AAAA` records to GitHub Pages, as `kip.hafa.cc` does. Every
-record is **DNS only (gray cloud)**: a proxied one answers with Cloudflare's addresses, GitHub's DNS
-check rejects it, and Enforce HTTPS never becomes available.
+`grapevine` itself. The site is a `CNAME` beside them, as `kip.hafa.cc` is, chosen over `A` and
+`AAAA` records because its target says what it points at. Cloudflare allows this, but RFC 1034
+§3.6.2 says a `CNAME` shouldn't share its name with other records, so some DNS resolvers (seen with
+Quad9) can miss the MX records. The `CNAME` is **DNS only (gray cloud)**: a proxied one answers with
+Cloudflare's addresses, GitHub's DNS check rejects it, and Enforce HTTPS never becomes available.
 
-    grapevine  A     185.199.108.153
-    grapevine  A     185.199.109.153
-    grapevine  A     185.199.110.153
-    grapevine  A     185.199.111.153
-    grapevine  AAAA  2606:50c0:8000::153
-    grapevine  AAAA  2606:50c0:8001::153
-    grapevine  AAAA  2606:50c0:8002::153
-    grapevine  AAAA  2606:50c0:8003::153
-    grapevine  MX / TXT   whatever Email Routing adds for the subdomain — no CNAME, ever
+    grapevine  CNAME     hafacc.github.io
+    grapevine  MX / TXT  whatever Email Routing adds for the subdomain
 
 Then, in order:
 
